@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 — 2026-12-24
+
+- Muestras de **varios caudales** incluidas (para calibrar el umbral de detección):
+  `hilo_de_agua.wav` (~−43 dBFS), `grifo_5.wav` (~−36), `grifo_25.wav` (~−27),
+  `grifo_50.wav` (~−20), `grifo_75.wav` (~−18) y `grifo_100.wav` (~−15). A más caudal,
+  más nivel, más ancho de banda y más turbulencia/borboteo.
+
 ## 0.1.2 — 2026-12-24
 
 - Incluye un audio de muestra **`grifo_abierto.wav`** (15 s, 16 kHz) que suena como un

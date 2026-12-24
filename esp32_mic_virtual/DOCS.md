@@ -45,14 +45,39 @@ amplitude: 0.15
 Copia tu audio a `/share` (p.ej. con el add-on *Samba share* o *File editor*) y pon
 `file: "agua.mp3"`. También puedes subirlo desde el panel web (botón **Subir**).
 
-**Muestra incluida:** el add-on trae `grifo_abierto.wav` (15 s, suena como un grifo
-abierto). Para usarla directamente:
+**Muestras incluidas** (en `/app/samples`, úsalas por nombre):
+
+| Archivo | Caudal | Nivel aprox. |
+|---|---|---|
+| `hilo_de_agua.wav` | un hilo abierto | ~−43 dBFS |
+| `grifo_5.wav` | 5 % | ~−36 dBFS |
+| `grifo_25.wav` | 25 % | ~−27 dBFS |
+| `grifo_50.wav` | 50 % | ~−20 dBFS |
+| `grifo_75.wav` | 75 % | ~−18 dBFS |
+| `grifo_100.wav` | 100 % | ~−15 dBFS |
+| `grifo_abierto.wav` | genérico | ~−12 dBFS |
+
+Uso directo de una:
 
 ```yaml
 mics:
   - id: "mic_test"
     source: "file"
-    file: "grifo_abierto.wav"
+    file: "grifo_100.wav"
+```
+
+**Todos los niveles a la vez** (un micro virtual por caudal, ideal para calibrar
+dónde salta el Detector de Agua):
+
+```yaml
+mics:
+  - { id: "grifo_hilo", source: "file", file: "hilo_de_agua.wav" }
+  - { id: "grifo_5",    source: "file", file: "grifo_5.wav" }
+  - { id: "grifo_25",   source: "file", file: "grifo_25.wav" }
+  - { id: "grifo_50",   source: "file", file: "grifo_50.wav" }
+  - { id: "grifo_75",   source: "file", file: "grifo_75.wav" }
+  - { id: "grifo_100",  source: "file", file: "grifo_100.wav" }
+amplitude: 0.15
 ```
 | `amplitude` | float | `0.15` | Volumen 0..1 de las fuentes sintéticas (≈ −16 dBFS). |
 | `log_level` | list | `info` | Nivel de log. |
