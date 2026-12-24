@@ -1,5 +1,5 @@
 name: "Detector de Agua por Audio"
-version: "0.2.1"
+version: "0.2.2"
 slug: "esp32_antiinundacion"
 description: "Detecta grifos abiertos y fugas por el SONIDO del agua con micrófonos ESP32 (I2S/INMP441). Un sensor de inundación acústico."
 url: "https://github.com/DIAZGZA/ha_addon_esp32_antiinundacion"
@@ -17,8 +17,8 @@ options:
     - name: "Salón"
       url: "http://IP-DEL-ESP32/audio/microphones/mic_salon"
   sustain_seconds: 90
-  sensitivity: 0.60
-  min_level_db: -45
+  sensitivity: 0.55
+  min_level_db: -48
   notify_service: ""
   echo_announce: false
   echo_service: "notify.alexa_media"

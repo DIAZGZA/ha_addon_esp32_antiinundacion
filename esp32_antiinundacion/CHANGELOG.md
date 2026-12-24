@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.2 — 2026-12-24
+
+- **Detección DSP reescrita** tras probarla contra muestras de grifo de varios
+  caudales: ahora usa **ocupación de banda** (fracción de 300-7000 Hz con energía)
+  en vez de la planitud espectral, que fallaba con audio con banda limitada.
+  La puntuación es ahora **proporcional al caudal** y **rechaza tonos/zumbidos**
+  (ocupación baja ⇒ ~0 aunque sean fuertes y estables).
+- Valores por defecto recalibrados: `sensitivity` 0.55, `min_level_db` -48.
+  (Referencia con las muestras: hilo ~0.36, 5% ~0.44, 25% ~0.75, 50% ~0.89,
+  75% ~0.93, 100% ~0.97; tonos y silencio ~0.)
+- El panel muestra "Ocupación · agudos".
+
 ## 0.2.1 — 2026-12-24
 
 - WhatsApp ahora vía la integración **faserf/ha-whatsapp**: el add-on llama a su

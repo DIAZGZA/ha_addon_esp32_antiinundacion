@@ -28,8 +28,10 @@ humedad/fuga) y, si quieres, te avisa al móvil o por tu Echo.
 ```
 
 El agua corriendo es un **ruido de banda ancha, con energía en agudos y muy estable en
-el tiempo**. El add-on mide esas tres cosas (planitud espectral, energía > 1 kHz y
-estabilidad) y, si superan el umbral de forma **sostenida**, confirma la detección.
+el tiempo**. El add-on mide la **ocupación de banda** (qué parte de 300–7000 Hz lleva
+energía), la energía en agudos y la estabilidad, escaladas por el nivel; si superan el
+umbral de forma **sostenida**, confirma la detección. Un tono o zumbido (ocupa un pico
+estrecho) puntúa ~0 aunque sea fuerte, lo que evita falsos positivos.
 
 ---
 

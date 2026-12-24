@@ -63,10 +63,16 @@ def load_options() -> dict:
 # ----------------------------------------------------------------------
 #  Análisis DSP de una ventana de audio
 # ----------------------------------------------------------------------
+def _smooth(p: np.ndarray, k: int = 65) -> np.ndarray:
+    if p.size < k:
+        return p
+    return np.convolve(p, np.ones(k) / k, mode="same")
+
+
 def analyse_frame(samples: np.ndarray, rate: int) -> dict:
-    """Devuelve nivel (dBFS), planitud espectral, energía de agudos."""
+    """Devuelve nivel (dBFS), ocupación de banda y energía de agudos."""
     if samples.size == 0:
-        return {"db": -120.0, "flatness": 0.0, "highband": 0.0}
+        return {"db": -120.0, "occupancy": 0.0, "highband": 0.0}
 
     x = samples.astype(np.float32) / 32768.0
     rms = float(np.sqrt(np.mean(x * x)) + 1e-12)
@@ -75,34 +81,44 @@ def analyse_frame(samples: np.ndarray, rate: int) -> dict:
     # Espectro con ventana de Hann
     win = np.hanning(x.size)
     spec = np.abs(np.fft.rfft(x * win))
-    psd = spec * spec
-    psd = psd[1:]  # fuera DC
-    if psd.size == 0 or float(np.sum(psd)) <= 0.0:
-        return {"db": db, "flatness": 0.0, "highband": 0.0}
-
-    # Planitud espectral (0..1): ruido de banda ancha -> alta
-    geo = math.exp(float(np.mean(np.log(psd + 1e-12))))
-    arith = float(np.mean(psd)) + 1e-12
-    flatness = max(0.0, min(1.0, geo / arith))
-
-    # Energía por encima de 1 kHz (el siseo del agua llega a agudos)
+    psd = (spec * spec)[1:]  # fuera DC
     freqs = np.fft.rfftfreq(x.size, d=1.0 / rate)[1:]
-    total = float(np.sum(psd))
-    high = float(np.sum(psd[freqs >= 1000.0]))
-    highband = max(0.0, min(1.0, high / (total + 1e-12)))
+    if psd.size == 0 or float(np.sum(psd)) <= 0.0:
+        return {"db": db, "occupancy": 0.0, "highband": 0.0}
 
-    return {"db": db, "flatness": flatness, "highband": highband}
+    # Ocupación de banda (0..1): fracción de 300-7000 Hz con energía apreciable.
+    # Un tono ocupa un pico estrecho -> baja; el agua (ruido), poco o mucho
+    # caudal, ocupa un rango ancho -> alta. Distingue tono/zumbido de ruido.
+    ps = _smooth(psd)
+    inband = (freqs >= 300.0) & (freqs <= 7000.0)
+    pin = ps[inband]
+    occupancy = 0.0
+    if pin.size and float(np.max(pin)) > 0.0:
+        occupancy = float(np.mean(pin > 0.1 * float(np.max(pin))))
+
+    # Energía por encima de 1,5 kHz (el siseo del agua llega a agudos)
+    total = float(np.sum(psd)) + 1e-12
+    high = float(np.sum(psd[freqs >= 1500.0]))
+    highband = max(0.0, min(1.0, high / total))
+
+    return {"db": db, "occupancy": occupancy, "highband": highband}
+
+
+def _ramp(v: float, a: float, b: float) -> float:
+    return max(0.0, min(1.0, (v - a) / (b - a)))
 
 
 def water_score(feat: dict, db_std: float, min_level_db: float) -> float:
-    """Combina las características en una puntuación 0..1 de 'agua corriendo'."""
+    """Puntuación 0..1 de 'agua corriendo': evidencia de ruido de banda ancha
+    (ocupación) escalada por nivel, agudos y estabilidad. Un tono o zumbido
+    (ocupación baja) puntúa ~0 aunque sea fuerte y estable."""
     if feat["db"] < min_level_db:
         return 0.0
-    # Rampas suaves
-    f_flat = max(0.0, min(1.0, (feat["flatness"] - 0.20) / (0.60 - 0.20)))
-    f_high = max(0.0, min(1.0, (feat["highband"] - 0.15) / (0.50 - 0.15)))
-    f_steady = 1.0 - max(0.0, min(1.0, db_std / 6.0))   # poca variación -> estable
-    return 0.45 * f_flat + 0.35 * f_high + 0.20 * f_steady
+    f_occ = _ramp(feat["occupancy"], 0.08, 0.45)
+    f_level = _ramp(feat["db"], min_level_db, -14.0)
+    f_high = _ramp(feat["highband"], 0.25, 0.70)
+    f_steady = 1.0 - min(1.0, max(0.0, db_std / 6.0))   # poca variación -> estable
+    return f_occ * (0.45 + 0.55 * f_level) * (0.70 + 0.30 * f_high) * (0.85 + 0.15 * f_steady)
 
 
 # ----------------------------------------------------------------------
@@ -257,7 +273,7 @@ async def consume(session, resp, name: str, rate: int):
             score = water_score(feat, db_std, float(CFG.get("min_level_db", -45)))
             st.update({
                 "db": round(feat["db"], 1),
-                "flatness": round(feat["flatness"], 3),
+                "occupancy": round(feat["occupancy"], 3),
                 "highband": round(feat["highband"], 3),
                 "db_std": round(db_std, 2),
                 "score": round(score, 3),
@@ -366,7 +382,7 @@ async function poll(){
      <div class="lbl">💧 Probabilidad de agua</div>
      <div class="meter"><i style="width:${pct(s.score)}%"></i></div>
      <div class="kv"><span>Puntuación</span><b>${pct(s.score)}%</b></div>
-     <div class="kv"><span>Planitud · agudos</span><b>${s.flatness} · ${s.highband}</b></div>
+     <div class="kv"><span>Ocupación · agudos</span><b>${s.occupancy} · ${s.highband}</b></div>
      <div class="kv"><span>Estabilidad (σ dB)</span><b>${s.db_std}</b></div>
      <div class="kv"><span>Sostenido</span><b>${Math.round(s.elapsed)}s</b></div>`;
    g.appendChild(el);
@@ -399,7 +415,7 @@ async def h_status(request):
             "status": st.get("status", "—"),
             "connected": st.get("connected", False),
             "db": st.get("db", -120.0),
-            "flatness": st.get("flatness", 0.0),
+            "occupancy": st.get("occupancy", 0.0),
             "highband": st.get("highband", 0.0),
             "db_std": st.get("db_std", 0.0),
             "score": st.get("score", 0.0),
@@ -444,7 +460,7 @@ async def main():
     for s in streams:
         name = s.get("name") or "Zona"
         STATE[name] = {"status": "—", "connected": False, "detected": False,
-                       "score": 0.0, "db": -120.0, "flatness": 0.0,
+                       "score": 0.0, "db": -120.0, "occupancy": 0.0,
                        "highband": 0.0, "db_std": 0.0, "elapsed": 0.0,
                        "rising_since": None, "last_above": 0.0}
 
