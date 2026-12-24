@@ -43,7 +43,8 @@ def resolve_file(f: str):
     f = (f or "").strip()
     if not f:
         return None
-    for cand in (f, os.path.join("/share", f), os.path.join("/media", f)):
+    for cand in (f, os.path.join("/share", f), os.path.join("/media", f),
+                 os.path.join("/app/samples", f)):
         if os.path.exists(cand):
             return cand
     return None

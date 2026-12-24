@@ -44,6 +44,16 @@ amplitude: 0.15
 
 Copia tu audio a `/share` (p.ej. con el add-on *Samba share* o *File editor*) y pon
 `file: "agua.mp3"`. También puedes subirlo desde el panel web (botón **Subir**).
+
+**Muestra incluida:** el add-on trae `grifo_abierto.wav` (15 s, suena como un grifo
+abierto). Para usarla directamente:
+
+```yaml
+mics:
+  - id: "mic_test"
+    source: "file"
+    file: "grifo_abierto.wav"
+```
 | `amplitude` | float | `0.15` | Volumen 0..1 de las fuentes sintéticas (≈ −16 dBFS). |
 | `log_level` | list | `info` | Nivel de log. |
 

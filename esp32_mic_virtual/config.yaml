@@ -1,5 +1,5 @@
 name: "ESP32 Micrófono Virtual (pruebas)"
-version: "0.1.1"
+version: "0.1.2"
 slug: "esp32_mic_virtual"
 description: "Emula un ESP32-S3 + INMP441: sirve audio PCM S16LE 16 kHz por HTTP, igual que ESPHome microphone_http_stream, para probar el Detector de Agua y el Guardián sin hardware."
 url: "https://github.com/DIAZGZA/ha_addon_esp32_antiinundacion"

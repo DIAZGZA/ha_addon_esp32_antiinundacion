@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-24
+
+- Incluye un audio de muestra **`grifo_abierto.wav`** (15 s, 16 kHz) que suena como un
+  grifo abierto. Va dentro del add-on: basta con `file: "grifo_abierto.wav"` en la
+  configuración (se busca también en `/app/samples`).
+
 ## 0.1.1 — 2026-12-24
 
 - Añadir un archivo **desde la Configuración del add-on**: si pones `file` en un micro,
