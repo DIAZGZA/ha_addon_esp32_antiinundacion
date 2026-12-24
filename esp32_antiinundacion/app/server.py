@@ -16,6 +16,7 @@ import os
 import re
 import time
 import logging
+import urllib.parse
 
 import numpy as np
 import aiohttp
@@ -150,9 +151,50 @@ async def ha_call_service(session, domain: str, service: str, data: dict):
         LOG.warning("Fallo al llamar %s.%s: %s", domain, service, exc)
 
 
+async def send_whatsapp(session, text: str):
+    """Envía por un gateway/proxy de WhatsApp configurable.
+    whatsapp_url admite plantillas {phone} y {message}. GET (urlencode) o
+    POST (con whatsapp_body como plantilla JSON, o JSON {phone,message})."""
+    if not CFG.get("whatsapp_enabled"):
+        return
+    url = (CFG.get("whatsapp_url") or "").strip()
+    if not url:
+        LOG.warning("WhatsApp activado pero falta 'whatsapp_url'")
+        return
+    phone = (CFG.get("whatsapp_phone") or "").strip()
+    method = (CFG.get("whatsapp_method") or "GET").upper()
+    try:
+        if method == "POST":
+            body_tpl = (CFG.get("whatsapp_body") or "").strip()
+            target = url.replace("{phone}", phone).replace("{message}", text)
+            if body_tpl:
+                esc_msg = json.dumps(text)[1:-1]      # escapado JSON, sin comillas
+                esc_phone = json.dumps(phone)[1:-1]
+                data = body_tpl.replace("{phone}", esc_phone).replace("{message}", esc_msg)
+                async with session.post(target, data=data.encode("utf-8"),
+                                        headers={"Content-Type": "application/json"},
+                                        timeout=aiohttp.ClientTimeout(total=15)) as r:
+                    if r.status >= 400:
+                        LOG.warning("WhatsApp POST -> %s", r.status)
+            else:
+                async with session.post(target, json={"phone": phone, "message": text},
+                                        timeout=aiohttp.ClientTimeout(total=15)) as r:
+                    if r.status >= 400:
+                        LOG.warning("WhatsApp POST -> %s", r.status)
+        else:  # GET
+            target = (url.replace("{phone}", urllib.parse.quote(phone))
+                         .replace("{message}", urllib.parse.quote(text)))
+            async with session.get(target, timeout=aiohttp.ClientTimeout(total=15)) as r:
+                if r.status >= 400:
+                    LOG.warning("WhatsApp GET -> %s", r.status)
+    except Exception as exc:  # noqa: BLE001
+        LOG.warning("Fallo al enviar WhatsApp: %s", exc)
+
+
 async def notify_detection(session, name: str):
     zona = name
     msg = f"Posible grifo abierto / agua corriendo en {zona}."
+    await send_whatsapp(session, f"💧 {msg}")
     notify_service = CFG.get("notify_service") or ""
     if notify_service:
         domain, _, service = notify_service.partition(".")
@@ -298,6 +340,11 @@ PANEL_HTML = """<!DOCTYPE html>
  .b-warn{background:rgba(255,93,93,.18);color:var(--warn)}
  .meter{height:10px;background:#0c1730;border-radius:6px;overflow:hidden;margin-top:4px}
  .meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--warn))}
+ .lbl{font-size:11px;color:var(--mut);margin:10px 0 2px}
+ .dbscale{display:flex;justify-content:space-between;font-size:10px;color:var(--mut)}
+ .dbmeter{position:relative;height:16px;background:#0c1730;border-radius:6px;overflow:hidden;margin-top:2px}
+ .dbmeter>i{display:block;height:100%;background:linear-gradient(90deg,#2fbf71,#e3c93b 70%,#ff5d5d)}
+ .dbmeter>u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.75}
  .kv{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin:3px 0}
  .kv b{color:var(--ink);font-variant-numeric:tabular-nums}
  .tune{padding:0 18px 18px} .tune label{font-size:13px;color:var(--mut)}
@@ -321,6 +368,7 @@ PANEL_HTML = """<!DOCTYPE html>
 <script>
 const base=location.pathname.replace(/\\/$/,'');
 function pct(v){return Math.max(0,Math.min(100,Math.round(v*100)))}
+function dbPct(db){return Math.max(0,Math.min(100,(db+60)/60*100))}  // -60..0 dBFS -> 0..100%
 async function poll(){
  try{
   const r=await fetch(base+'/status'); const d=await r.json();
@@ -331,9 +379,14 @@ async function poll(){
    el.innerHTML=`<div class="row"><span class="name">${s.name}</span>
      <span class="badge ${det?'b-warn':'b-ok'}">${det?'💧 AGUA':'seco'}</span></div>
      <div class="status">${s.status}</div>
+     <div class="lbl">🔊 Nivel de sonido (dBFS) — para pruebas</div>
+     <div class="dbscale"><span>-60</span><span>-45</span><span>-30</span><span>-15</span><span>0</span></div>
+     <div class="dbmeter"><i style="width:${dbPct(s.db)}%"></i>
+       <u style="left:${dbPct(s.min_level_db)}%" title="umbral de silencio"></u></div>
+     <div class="kv"><span>Nivel actual</span><b>${s.db} dBFS</b></div>
+     <div class="lbl">💧 Probabilidad de agua</div>
      <div class="meter"><i style="width:${pct(s.score)}%"></i></div>
      <div class="kv"><span>Puntuación</span><b>${pct(s.score)}%</b></div>
-     <div class="kv"><span>Nivel</span><b>${s.db} dBFS</b></div>
      <div class="kv"><span>Planitud · agudos</span><b>${s.flatness} · ${s.highband}</b></div>
      <div class="kv"><span>Estabilidad (σ dB)</span><b>${s.db_std}</b></div>
      <div class="kv"><span>Sostenido</span><b>${Math.round(s.elapsed)}s</b></div>`;
@@ -373,6 +426,7 @@ async def h_status(request):
             "score": st.get("score", 0.0),
             "detected": st.get("detected", False),
             "elapsed": st.get("elapsed", 0.0),
+            "min_level_db": int(CFG.get("min_level_db", -45)),
         })
     return web.json_response({
         "streams": streams,

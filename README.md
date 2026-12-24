@@ -70,7 +70,31 @@ echo_announce: false       # avisar hablando por el Echo
 echo_service: "notify.alexa_media"
 echo_target: ""            # p.ej. "media_player.echo_cocina" (vacío = todos)
 echo_message: "Atención, parece que hay agua corriendo en {zona}."
+# --- WhatsApp (vía tu gateway/proxy) ---
+whatsapp_enabled: false
+whatsapp_method: "GET"     # GET o POST
+whatsapp_url: ""           # endpoint de tu gateway, con {phone} y {message}
+whatsapp_body: ""          # (POST) plantilla JSON opcional con {phone}/{message}
+whatsapp_phone: ""         # destinatario
 log_level: "info"
+```
+
+### 📲 WhatsApp con tu gateway/proxy
+
+Funciona con **cualquier** pasarela de WhatsApp por HTTP. Pon en `whatsapp_url` el
+endpoint, usando `{phone}` y `{message}` donde toque (el add-on urlencodea en GET):
+
+```yaml
+# Ejemplo estilo CallMeBot (GET):
+whatsapp_method: "GET"
+whatsapp_url: "https://api.callmebot.com/whatsapp.php?phone={phone}&text={message}&apikey=TU_APIKEY"
+whatsapp_phone: "+34600112233"
+
+# Ejemplo gateway propio (POST con cuerpo JSON):
+whatsapp_method: "POST"
+whatsapp_url: "http://192.168.50.80:3000/send"
+whatsapp_body: '{"to":"{phone}","message":"{message}"}'
+whatsapp_phone: "34600112233"
 ```
 
 Por cada estancia se crea **`binary_sensor.agua_<zona>`** (device_class *moisture*),

@@ -17,7 +17,23 @@ Sensor de inundación **acústico** para Home Assistant: escucha los micrófonos
 | `echo_service` | str | `notify.alexa_media` | Servicio de anuncio. |
 | `echo_target` | str | `""` | Entidad del Echo. Vacío = todos. |
 | `echo_message` | str | … | Mensaje hablado; `{zona}` se sustituye por la estancia. |
+| `whatsapp_enabled` | bool | `false` | Enviar aviso por WhatsApp (gateway/proxy). |
+| `whatsapp_method` | list | `GET` | `GET` (urlencode) o `POST`. |
+| `whatsapp_url` | str | `""` | Endpoint del gateway, con plantillas `{phone}` y `{message}`. |
+| `whatsapp_body` | str | `""` | (POST) plantilla JSON opcional, con `{phone}`/`{message}`. |
+| `whatsapp_phone` | str | `""` | Destinatario. |
 | `log_level` | list | `info` | Nivel de log. |
+
+### WhatsApp
+
+Compatible con cualquier gateway HTTP (CallMeBot, green-api, WPPConnect/Baileys propio…).
+En GET se urlencodea `{message}` y `{phone}`; en POST, si das `whatsapp_body` se usa como
+plantilla JSON (valores escapados), y si no, se envía `{"phone":…,"message":…}`.
+
+### Escala de decibelios (panel)
+
+El panel muestra un medidor de nivel **dBFS** (−60…0) por estancia, con marcador del
+umbral de silencio (`min_level_db`), útil para comprobar que el micro capta y calibrar.
 
 ## Entidades que crea
 

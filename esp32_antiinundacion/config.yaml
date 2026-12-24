@@ -1,5 +1,5 @@
 name: "Detector de Agua por Audio"
-version: "0.1.0"
+version: "0.2.0"
 slug: "esp32_antiinundacion"
 description: "Detecta grifos abiertos y fugas por el SONIDO del agua con micrófonos ESP32 (I2S/INMP441). Un sensor de inundación acústico."
 url: "https://github.com/DIAZGZA/ha_addon_esp32_antiinundacion"
@@ -24,6 +24,11 @@ options:
   echo_service: "notify.alexa_media"
   echo_target: ""
   echo_message: "Atención, parece que hay agua corriendo en {zona}."
+  whatsapp_enabled: false
+  whatsapp_method: "GET"
+  whatsapp_url: ""
+  whatsapp_body: ""
+  whatsapp_phone: ""
   log_level: "info"
 schema:
   streams:
@@ -37,4 +42,9 @@ schema:
   echo_service: str?
   echo_target: str?
   echo_message: str?
+  whatsapp_enabled: bool
+  whatsapp_method: "list(GET|POST)?"
+  whatsapp_url: str?
+  whatsapp_body: str?
+  whatsapp_phone: str?
   log_level: "list(trace|debug|info|warning|error)?"

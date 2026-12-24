@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — 2026-12-24
+
+- **Escala de decibelios (dBFS) en el panel** para pruebas: medidor por estancia con
+  escala −60…0 dB, marcador del umbral de silencio y lectura numérica en vivo.
+- **Notificación por WhatsApp** mediante gateway/proxy configurable (CallMeBot,
+  green-api, WPPConnect/Baileys propio…): `whatsapp_url` con plantillas `{phone}` y
+  `{message}`, método GET (urlencode) o POST (con `whatsapp_body` JSON opcional).
+- Etiquetas más claras en el panel (nivel de sonido vs. probabilidad de agua).
+
 ## 0.1.0 — 2026-12-24
 
 - Primera versión.
