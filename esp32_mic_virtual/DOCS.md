@@ -1,0 +1,39 @@
+# ESP32 Micrófono Virtual (pruebas)
+
+Emula un **ESP32-S3 + INMP441**: expone los mismos endpoints HTTP que el componente
+ESPHome `microphone_http_stream` y sirve audio **PCM S16LE mono 16 kHz** en tiempo real.
+Sirve para probar el **Detector de Agua por Audio** y el **Guardián** sin hardware.
+
+## URL (como un ESP32 real)
+
+```
+http://IP-DE-HA:8100/audio/microphones/<id>     (p.ej. mic_test)
+http://IP-DE-HA:8100/audio/microphones          (metadatos)
+```
+
+Pon esa URL en el `stream`/`url` del otro add-on. `8100` es el puerto host mapeado.
+
+## Fuentes de audio (conmutables en vivo desde el panel)
+
+| Fuente | Qué suena | Para qué |
+|---|---|---|
+| **water** | Ruido de banda ancha 400–7000 Hz (siseo tipo grifo) | Probar que SÍ salta la detección de agua |
+| **noise** | Ruido blanco | Igual que agua, más crudo |
+| **silence** | Silencio | Comprobar reposo |
+| **tone** | Tono de 1 kHz | Comprobar que NO salta (no es ruido ancho) |
+| **file** | Un archivo tuyo (wav/mp3/…) | Reproducir una grabación real de agua |
+
+## Opciones
+
+| Opción | Tipo | Por defecto | Descripción |
+|---|---|---|---|
+| `mics` | lista | `mic_test` | Micros virtuales: `id`, `source`, `file` (ruta en /share o /media). |
+| `amplitude` | float | `0.15` | Volumen 0..1 de las fuentes sintéticas (≈ −16 dBFS). |
+| `log_level` | list | `info` | Nivel de log. |
+
+## Notas
+
+- El panel permite cambiar la fuente **en caliente** y **subir un archivo** (se
+  decodifica a 16 kHz mono con ffmpeg y se reproduce en bucle).
+- Admite varios clientes a la vez (el detector y, p.ej., `ffplay` para escucharlo).
+- Para escucharlo desde un PC: `curl --no-buffer http://IP-DE-HA:8100/audio/microphones/mic_test | ffplay -f s16le -ar 16000 -ac 1 -`

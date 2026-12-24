@@ -11,6 +11,12 @@ humedad/fuga) y, si quieres, te avisa al móvil o por tu Echo.
 > Reaprovecha los mismos "oídos" ESP32 del Guardián de Emergencias: un micrófono por
 > estancia sirve para las dos cosas a la vez.
 
+> 🧪 **¿Sin hardware todavía?** Este repo incluye un segundo add-on,
+> **ESP32 Micrófono Virtual**, que emula un ESP32-S3 + INMP441 y sirve audio
+> (agua / ruido / silencio / tono / un archivo tuyo) por la misma URL HTTP. Instálalo,
+> apunta el detector a `http://IP-DE-HA:8100/audio/microphones/mic_test` y prueba la
+> detección sin comprar nada.
+
 ---
 
 ## 🧩 Cómo funciona

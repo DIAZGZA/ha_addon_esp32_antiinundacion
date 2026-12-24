@@ -1,0 +1,36 @@
+name: "ESP32 Micrófono Virtual (pruebas)"
+version: "0.1.0"
+slug: "esp32_mic_virtual"
+description: "Emula un ESP32-S3 + INMP441: sirve audio PCM S16LE 16 kHz por HTTP, igual que ESPHome microphone_http_stream, para probar el Detector de Agua y el Guardián sin hardware."
+url: "https://github.com/DIAZGZA/ha_addon_esp32_antiinundacion"
+arch:
+  - amd64
+  - aarch64
+  - armv7
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:microphone-message
+ports:
+  "8099/tcp": 8100
+ports_description:
+  "8099/tcp": "Audio HTTP (como un ESP32). URL: http://IP-DE-HA:8100/audio/microphones/<id>"
+map:
+  - type: share
+    read_only: false
+  - type: media
+    read_only: false
+options:
+  mics:
+    - id: "mic_test"
+      source: "water"
+      file: ""
+  amplitude: 0.15
+  log_level: "info"
+schema:
+  mics:
+    - id: str
+      source: "list(water|noise|silence|tone|file)"
+      file: str?
+  amplitude: float(0,1)
+  log_level: "list(trace|debug|info|warning|error)?"
