@@ -17,18 +17,17 @@ Sensor de inundación **acústico** para Home Assistant: escucha los micrófonos
 | `echo_service` | str | `notify.alexa_media` | Servicio de anuncio. |
 | `echo_target` | str | `""` | Entidad del Echo. Vacío = todos. |
 | `echo_message` | str | … | Mensaje hablado; `{zona}` se sustituye por la estancia. |
-| `whatsapp_enabled` | bool | `false` | Enviar aviso por WhatsApp (gateway/proxy). |
-| `whatsapp_method` | list | `GET` | `GET` (urlencode) o `POST`. |
-| `whatsapp_url` | str | `""` | Endpoint del gateway, con plantillas `{phone}` y `{message}`. |
-| `whatsapp_body` | str | `""` | (POST) plantilla JSON opcional, con `{phone}`/`{message}`. |
-| `whatsapp_phone` | str | `""` | Destinatario. |
+| `whatsapp_enabled` | bool | `false` | Enviar aviso por WhatsApp (integración HA). |
+| `whatsapp_service` | str | `whatsapp.send_message` | Servicio de HA a llamar (faserf/ha-whatsapp; o `notify.whatsapp`). |
+| `whatsapp_target` | str | `""` | Destinatario o ID de grupo. Vacío = por defecto. |
+| `whatsapp_account` | str | `""` | Opcional, si tienes varias cuentas. |
 | `log_level` | list | `info` | Nivel de log. |
 
-### WhatsApp
+### WhatsApp (faserf/ha-whatsapp)
 
-Compatible con cualquier gateway HTTP (CallMeBot, green-api, WPPConnect/Baileys propio…).
-En GET se urlencodea `{message}` y `{phone}`; en POST, si das `whatsapp_body` se usa como
-plantilla JSON (valores escapados), y si no, se envía `{"phone":…,"message":…}`.
+Usa la integración [faserf/ha-whatsapp](https://github.com/faserf/ha-whatsapp) (HACS).
+El add-on llama a su servicio de HA (`whatsapp.send_message`) con `message` + `target`
+(+ `account` si hay varias cuentas), vía el token de Supervisor. No requiere URL.
 
 ### Escala de decibelios (panel)
 

@@ -16,7 +16,6 @@ import os
 import re
 import time
 import logging
-import urllib.parse
 
 import numpy as np
 import aiohttp
@@ -152,43 +151,23 @@ async def ha_call_service(session, domain: str, service: str, data: dict):
 
 
 async def send_whatsapp(session, text: str):
-    """Envía por un gateway/proxy de WhatsApp configurable.
-    whatsapp_url admite plantillas {phone} y {message}. GET (urlencode) o
-    POST (con whatsapp_body como plantilla JSON, o JSON {phone,message})."""
+    """Envía por la integración HA faserf/ha-whatsapp (u otra que exponga un
+    servicio de HA). Llama al servicio con message + target (+ account)."""
     if not CFG.get("whatsapp_enabled"):
         return
-    url = (CFG.get("whatsapp_url") or "").strip()
-    if not url:
-        LOG.warning("WhatsApp activado pero falta 'whatsapp_url'")
+    svc = (CFG.get("whatsapp_service") or "whatsapp.send_message").strip()
+    domain, _, service = svc.partition(".")
+    if not (domain and service):
+        LOG.warning("whatsapp_service inválido: %s", svc)
         return
-    phone = (CFG.get("whatsapp_phone") or "").strip()
-    method = (CFG.get("whatsapp_method") or "GET").upper()
-    try:
-        if method == "POST":
-            body_tpl = (CFG.get("whatsapp_body") or "").strip()
-            target = url.replace("{phone}", phone).replace("{message}", text)
-            if body_tpl:
-                esc_msg = json.dumps(text)[1:-1]      # escapado JSON, sin comillas
-                esc_phone = json.dumps(phone)[1:-1]
-                data = body_tpl.replace("{phone}", esc_phone).replace("{message}", esc_msg)
-                async with session.post(target, data=data.encode("utf-8"),
-                                        headers={"Content-Type": "application/json"},
-                                        timeout=aiohttp.ClientTimeout(total=15)) as r:
-                    if r.status >= 400:
-                        LOG.warning("WhatsApp POST -> %s", r.status)
-            else:
-                async with session.post(target, json={"phone": phone, "message": text},
-                                        timeout=aiohttp.ClientTimeout(total=15)) as r:
-                    if r.status >= 400:
-                        LOG.warning("WhatsApp POST -> %s", r.status)
-        else:  # GET
-            target = (url.replace("{phone}", urllib.parse.quote(phone))
-                         .replace("{message}", urllib.parse.quote(text)))
-            async with session.get(target, timeout=aiohttp.ClientTimeout(total=15)) as r:
-                if r.status >= 400:
-                    LOG.warning("WhatsApp GET -> %s", r.status)
-    except Exception as exc:  # noqa: BLE001
-        LOG.warning("Fallo al enviar WhatsApp: %s", exc)
+    data = {"message": text}
+    target = (CFG.get("whatsapp_target") or "").strip()
+    if target:
+        data["target"] = target
+    account = (CFG.get("whatsapp_account") or "").strip()
+    if account:
+        data["account"] = account
+    await ha_call_service(session, domain, service, data)
 
 
 async def notify_detection(session, name: str):

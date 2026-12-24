@@ -70,32 +70,30 @@ echo_announce: false       # avisar hablando por el Echo
 echo_service: "notify.alexa_media"
 echo_target: ""            # p.ej. "media_player.echo_cocina" (vacío = todos)
 echo_message: "Atención, parece que hay agua corriendo en {zona}."
-# --- WhatsApp (vía tu gateway/proxy) ---
+# --- WhatsApp (vía la integración faserf/ha-whatsapp) ---
 whatsapp_enabled: false
-whatsapp_method: "GET"     # GET o POST
-whatsapp_url: ""           # endpoint de tu gateway, con {phone} y {message}
-whatsapp_body: ""          # (POST) plantilla JSON opcional con {phone}/{message}
-whatsapp_phone: ""         # destinatario
+whatsapp_service: "whatsapp.send_message"   # o "notify.whatsapp"
+whatsapp_target: ""        # destinatario o ID de grupo (vacío = por defecto)
+whatsapp_account: ""       # opcional, si tienes varias cuentas
 log_level: "info"
 ```
 
-### 📲 WhatsApp con tu gateway/proxy
+### 📲 WhatsApp con [faserf/ha-whatsapp](https://github.com/faserf/ha-whatsapp)
 
-Funciona con **cualquier** pasarela de WhatsApp por HTTP. Pon en `whatsapp_url` el
-endpoint, usando `{phone}` y `{message}` donde toque (el add-on urlencodea en GET):
+Si ya usas la integración **faserf/ha-whatsapp** (HACS + su add-on puente), el detector
+llama a su servicio de Home Assistant — no hace falta ninguna URL:
 
 ```yaml
-# Ejemplo estilo CallMeBot (GET):
-whatsapp_method: "GET"
-whatsapp_url: "https://api.callmebot.com/whatsapp.php?phone={phone}&text={message}&apikey=TU_APIKEY"
-whatsapp_phone: "+34600112233"
-
-# Ejemplo gateway propio (POST con cuerpo JSON):
-whatsapp_method: "POST"
-whatsapp_url: "http://192.168.50.80:3000/send"
-whatsapp_body: '{"to":"{phone}","message":"{message}"}'
-whatsapp_phone: "34600112233"
+whatsapp_enabled: true
+whatsapp_service: "whatsapp.send_message"   # el servicio que expone la integración
+whatsapp_target: "34600112233"               # o el ID de grupo
+whatsapp_account: ""                          # solo si tienes multi-cuenta
 ```
+
+> El ID de un grupo lo obtienes escuchando el evento `whatsapp_message_received` en
+> *Herramientas para desarrolladores* y enviando un mensaje al grupo.
+> Alternativamente puedes usar cualquier otro servicio de notificación en
+> `notify_service` (p.ej. la app de HA).
 
 Por cada estancia se crea **`binary_sensor.agua_<zona>`** (device_class *moisture*),
 con atributos `score` y `level_db`. Úsalo en tus automatizaciones como cualquier
