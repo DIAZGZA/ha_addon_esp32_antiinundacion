@@ -1,0 +1,11 @@
+ARG BUILD_FROM
+FROM ${BUILD_FROM}
+
+# numpy y aiohttp desde los paquetes de Alpine (compilados, sin toolchain)
+RUN apk add --no-cache python3 py3-numpy py3-aiohttp
+
+COPY app /app
+COPY run.sh /
+RUN chmod a+x /run.sh
+
+CMD [ "/run.sh" ]

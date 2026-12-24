@@ -1,0 +1,40 @@
+name: "Detector de Agua por Audio"
+version: "0.1.0"
+slug: "esp32_antiinundacion"
+description: "Detecta grifos abiertos y fugas por el SONIDO del agua con micrófonos ESP32 (I2S/INMP441). Un sensor de inundación acústico."
+url: "https://github.com/DIAZGZA/ha_addon_esp32_antiinundacion"
+arch:
+  - amd64
+  - aarch64
+  - armv7
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:water-alert
+homeassistant_api: true
+options:
+  streams:
+    - name: "Salón"
+      url: "http://IP-DEL-ESP32/audio/microphones/mic_salon"
+  sustain_seconds: 90
+  sensitivity: 0.60
+  min_level_db: -45
+  notify_service: ""
+  echo_announce: false
+  echo_service: "notify.alexa_media"
+  echo_target: ""
+  echo_message: "Atención, parece que hay agua corriendo en {zona}."
+  log_level: "info"
+schema:
+  streams:
+    - name: str
+      url: str
+  sustain_seconds: int(5,3600)
+  sensitivity: float(0,1)
+  min_level_db: int(-90,0)
+  notify_service: str?
+  echo_announce: bool
+  echo_service: str?
+  echo_target: str?
+  echo_message: str?
+  log_level: "list(trace|debug|info|warning|error)?"
