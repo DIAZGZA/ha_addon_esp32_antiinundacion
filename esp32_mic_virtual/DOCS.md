@@ -27,7 +27,23 @@ Pon esa URL en el `stream`/`url` del otro add-on. `8100` es el puerto host mapea
 
 | Opción | Tipo | Por defecto | Descripción |
 |---|---|---|---|
-| `mics` | lista | `mic_test` | Micros virtuales: `id`, `source`, `file` (ruta en /share o /media). |
+| `mics` | lista | `mic_test` | Micros virtuales: `id`, `source`, `file`. |
+
+### Añadir un archivo desde la Configuración del add-on
+
+Pon la ruta (o el nombre) del audio en `file`. Si el archivo existe, **se reproduce
+automáticamente** (la fuente pasa a `file`); no hace falta tocar nada más:
+
+```yaml
+mics:
+  - id: "mic_test"
+    source: "water"            # se ignora si hay archivo válido
+    file: "agua.mp3"           # buscado en /share y /media, o ruta absoluta
+amplitude: 0.15
+```
+
+Copia tu audio a `/share` (p.ej. con el add-on *Samba share* o *File editor*) y pon
+`file: "agua.mp3"`. También puedes subirlo desde el panel web (botón **Subir**).
 | `amplitude` | float | `0.15` | Volumen 0..1 de las fuentes sintéticas (≈ −16 dBFS). |
 | `log_level` | list | `info` | Nivel de log. |
 

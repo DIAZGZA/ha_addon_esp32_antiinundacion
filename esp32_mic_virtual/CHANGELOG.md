@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-24
+
+- Añadir un archivo **desde la Configuración del add-on**: si pones `file` en un micro,
+  ahora se reproduce automáticamente (la fuente pasa a `file`, ya no hace falta tocar
+  nada más). Acepta ruta absoluta o un nombre buscado en `/share` y `/media`.
+
 ## 0.1.0 — 2026-12-24
 
 - Primera versión.

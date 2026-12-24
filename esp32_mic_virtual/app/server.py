@@ -38,6 +38,17 @@ def slugify(name: str) -> str:
     return s or "mic"
 
 
+def resolve_file(f: str):
+    """Acepta ruta absoluta o un nombre a buscar en /share y /media."""
+    f = (f or "").strip()
+    if not f:
+        return None
+    for cand in (f, os.path.join("/share", f), os.path.join("/media", f)):
+        if os.path.exists(cand):
+            return cand
+    return None
+
+
 def load_options() -> dict:
     try:
         with open(OPTIONS_PATH, "r", encoding="utf-8") as fh:
@@ -313,13 +324,22 @@ async def main():
         mid = mc.get("id") or "mic_test"
         MICS[mid] = {"source": mc.get("source", "water"),
                      "file": mc.get("file", ""), "decoded": None, "clients": 0}
-    # Decodifica archivos configurados
+    # Archivos indicados en la Configuración del add-on: si hay uno válido,
+    # se reproduce automáticamente (la fuente pasa a "file").
     for mid, m in MICS.items():
-        if m.get("file"):
-            m["decoded"] = await decode_file(m["file"])
-            if m["decoded"] is None and m["source"] == "file":
-                LOG.warning("[%s] sin archivo válido; uso 'water'", mid)
-                m["source"] = "water"
+        f = (m.get("file") or "").strip()
+        if not f:
+            continue
+        path = resolve_file(f)
+        if path:
+            m["file"] = path
+            m["decoded"] = await decode_file(path)
+        if m.get("decoded") is not None:
+            m["source"] = "file"
+            LOG.info("[%s] archivo de configuración cargado: %s", mid, path)
+        else:
+            LOG.warning("[%s] archivo '%s' no encontrado/decodificable "
+                        "(busqué en /share y /media); sigo con '%s'", mid, f, m["source"])
 
     app = web.Application()
     app.router.add_get("/", h_index)
